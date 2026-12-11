@@ -9,6 +9,7 @@ celular_validator = RegexValidator(
 
 
 class Cliente(models.Model):
+    ativo = models.BooleanField(default=True)
     nome = models.CharField(max_length=120)
     celular = models.CharField(
         max_length=11,

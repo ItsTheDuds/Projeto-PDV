@@ -20,7 +20,7 @@ from .models import ItemVenda, Venda
 
 def home(request):
     produtos = produtosModel.objects.all().order_by('nome')
-    clientes = Cliente.objects.all().order_by('nome')
+    clientes = Cliente.objects.filter(ativo=True).order_by('nome')
 
     venda_finalizada = None
     venda_id = request.GET.get('venda_finalizada', '').strip()
@@ -218,21 +218,21 @@ def finalizar(request):
     if not itens:
         return JsonResponse({'erro': 'Adicione pelo menos um produto.'}, status=400)
 
-    cliente = None
-    if cliente_id:
-        try:
-            cliente = Cliente.objects.get(id=cliente_id)
-        except Cliente.DoesNotExist:
-            return JsonResponse({'erro': 'Cliente não encontrado.'}, status=400)
-
-    if forma_pagamento == Venda.FIADO and cliente is None:
-        return JsonResponse(
-            {'erro': 'Selecione um cliente para registrar uma venda fiada.'},
-            status=400,
-        )
-
     try:
         with transaction.atomic():
+            cliente = None
+            if cliente_id:
+                try:
+                    cliente = Cliente.objects.select_for_update().get(id=cliente_id, ativo=True)
+                except Cliente.DoesNotExist:
+                    return JsonResponse({'erro': 'Cliente não encontrado.'}, status=400)
+
+            if forma_pagamento == Venda.FIADO and cliente is None:
+                return JsonResponse(
+                    {'erro': 'Selecione um cliente para registrar uma venda fiada.'},
+                    status=400,
+                )
+
             venda = Venda.objects.create(
                 cliente=cliente,
                 forma_pagamento=forma_pagamento,
