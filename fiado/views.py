@@ -62,7 +62,7 @@ def home(request):
     agrupados = {}
     for fiado in fiados:
         cliente = fiado.venda.cliente
-        if cliente is None:
+        if cliente is None or not cliente.ativo:
             continue
 
         dados = agrupados.setdefault(
@@ -135,6 +135,9 @@ def editar_itens(request, id):
             consulta = Fiado.objects.select_for_update().select_related('venda')
         fiado = get_object_or_404(consulta, id=id)
 
+        if fiado.venda.cliente_id and not fiado.venda.cliente.ativo:
+            messages.error(request, 'Não é possível editar compras de um cliente arquivado.')
+            return redirect(url_detalhe)
         if fiado.pago:
             messages.error(request, 'Compras quitadas não podem ter os itens alterados.')
             return redirect(url_detalhe)
